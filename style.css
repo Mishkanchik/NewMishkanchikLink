@@ -1,0 +1,673 @@
+/* ─── Reset ────────────────────────────────────────────────────────────────── */
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+	margin: 0;
+	padding: 0;
+}
+
+/* ─── Tokens ───────────────────────────────────────────────────────────────── */
+:root {
+	--bg: #050310;
+	--bg-deep: #020108;
+	--violet: #7c5cff;
+	--cyan: #22d3ee;
+	--pink: #ff5fa8;
+	--ink: #f4f2ff;
+	--ink-dim: rgba(228, 224, 255, 0.5);
+	--ink-faint: rgba(228, 224, 255, 0.3);
+	--glass: rgba(255, 255, 255, 0.035);
+	--glass-line: rgba(255, 255, 255, 0.09);
+}
+
+/* ─── Base ──────────────────────────────────────────────────────────────────── */
+html,
+body {
+	height: 100%;
+	width: 100%;
+	overflow: hidden;
+	font-family: "Source Code Pro", monospace;
+	background: var(--bg);
+	-webkit-tap-highlight-color: transparent;
+}
+
+#app {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background:
+		radial-gradient(ellipse 70% 50% at 22% 28%, rgba(124, 92, 255, 0.16) 0%, transparent 60%),
+		radial-gradient(ellipse 60% 45% at 80% 75%, rgba(255, 95, 168, 0.1) 0%, transparent 60%),
+		radial-gradient(ellipse 90% 70% at 50% 50%, var(--bg) 0%, var(--bg-deep) 100%);
+}
+
+/* ─── Film grain (subtle, kills the "flat AI gradient" look) ────────────────── */
+.grain {
+	position: absolute;
+	inset: 0;
+	z-index: 5;
+	pointer-events: none;
+	opacity: 0.05;
+	mix-blend-mode: overlay;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ─── Background canvas ─────────────────────────────────────────────────────── */
+#bg-canvas {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	z-index: 0;
+	pointer-events: none;
+}
+
+/* ─── Cursor canvas (three.js neon trail, fixed full-viewport) ──────────────── */
+#app canvas:not(#bg-canvas) {
+	position: fixed;
+	inset: 0;
+	z-index: 50;
+	pointer-events: none;
+}
+
+/* ─── Stage: holds the perspective for the 3D tilt ──────────────────────────── */
+.stage {
+	position: relative;
+	z-index: 20;
+	perspective: 1400px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 18px;
+}
+
+/* ─── Card ──────────────────────────────────────────────────────────────────── */
+.card {
+	--rx: 0deg;
+	--ry: 0deg;
+	--mx: 50%;
+	--my: 50%;
+	position: relative;
+	width: min(440px, 88vw);
+	padding: 30px 28px 26px;
+	border-radius: 26px;
+	background: rgba(8, 6, 20, 0.62);
+	border: 1px solid var(--glass-line);
+	backdrop-filter: blur(30px) saturate(140%);
+	-webkit-backdrop-filter: blur(30px) saturate(140%);
+	box-shadow:
+		0 30px 80px -20px rgba(0, 0, 0, 0.6),
+		0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+	transform: rotateX(var(--rx)) rotateY(var(--ry));
+	transform-style: preserve-3d;
+	transition: transform 0.15s ease-out, box-shadow 0.3s ease;
+	animation: cardIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+	will-change: transform;
+}
+
+/* pointer-follow glow ring, lives on top of the glass */
+.card::before {
+	content: "";
+	position: absolute;
+	inset: -1px;
+	border-radius: 27px;
+	padding: 1px;
+	background: radial-gradient(420px circle at var(--mx) var(--my),
+			rgba(124, 92, 255, 0.9),
+			rgba(34, 211, 238, 0.45) 40%,
+			rgba(255, 95, 168, 0.25) 65%,
+			transparent 80%);
+	-webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+	-webkit-mask-composite: xor;
+	mask-composite: exclude;
+	pointer-events: none;
+	transition: opacity 0.25s ease;
+	opacity: 0.85;
+}
+
+/* faint static hairline beneath the glow ring so edges read even at rest */
+.card::after {
+	content: "";
+	position: absolute;
+	inset: -1px;
+	border-radius: 27px;
+	padding: 1px;
+	background: linear-gradient(150deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0));
+	-webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+	-webkit-mask-composite: xor;
+	mask-composite: exclude;
+	pointer-events: none;
+	z-index: -1;
+}
+
+/* sheen sweep across the glass, following pointer position */
+.card-sheen {
+	position: absolute;
+	inset: 0;
+	border-radius: 26px;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+.card-sheen::before {
+	content: "";
+	position: absolute;
+	inset: -40%;
+	background: radial-gradient(360px circle at var(--mx) var(--my),
+			rgba(255, 255, 255, 0.07),
+			transparent 60%);
+	transition: opacity 0.3s ease;
+}
+
+@keyframes cardIn {
+	from {
+		opacity: 0;
+		transform: rotateX(8deg) translateY(36px) scale(0.96);
+	}
+
+	to {
+		opacity: 1;
+	}
+}
+
+/* ─── Status row ─────────────────────────────────────────────────────────────── */
+.status-row {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	font-size: 10px;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--ink-faint);
+	margin-bottom: 22px;
+	animation: fadeUp 0.6s 0.15s both;
+}
+
+.status-dot {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: #4ade80;
+	box-shadow: 0 0 8px 1px #4ade80;
+	animation: pulse-dot 2.2s ease-in-out infinite;
+}
+
+@keyframes pulse-dot {
+
+	0%,
+	100% {
+		opacity: 1;
+	}
+
+	50% {
+		opacity: 0.4;
+	}
+}
+
+.status-time {
+	margin-left: auto;
+	color: var(--ink-faint);
+	font-variant-numeric: tabular-nums;
+}
+
+/* ─── Identity block ──────────────────────────────────────────────────────────── */
+.identity {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+}
+
+.core {
+	position: relative;
+	width: 64px;
+	height: 64px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	margin-bottom: 16px;
+	animation: fadeUp 0.7s 0.05s both;
+}
+
+/* soft ripple rings breathing outward from the core, echoing the
+   "online" status dot above — ties the identity mark to the page's
+   own signal/channel language instead of an arbitrary spinner */
+.core-pulse {
+	position: absolute;
+	inset: 0;
+	border-radius: 50%;
+	border: 1px solid rgba(124, 92, 255, 0.55);
+	animation: core-breathe 3.6s cubic-bezier(0.4, 0, 0.3, 1) infinite;
+}
+
+.core-pulse--delay {
+	animation-delay: 1.8s;
+	border-color: rgba(34, 211, 238, 0.4);
+}
+
+@keyframes core-breathe {
+	0% {
+		transform: scale(0.7);
+		opacity: 0;
+	}
+
+	18% {
+		opacity: 0.9;
+	}
+
+	100% {
+		transform: scale(1.55);
+		opacity: 0;
+	}
+}
+
+/* two particles drifting on tilted elliptical orbits around the glyph —
+   slow and quiet, reads as ambient atmosphere rather than a loading state.
+   Structure: .core-orbit holds the permanent tilt + ellipse shape; the
+   nested .core-dot is what actually spins, so the tilt transform and the
+   spin transform never overwrite each other. */
+.core-orbit {
+	position: absolute;
+	width: 84px;
+	height: 46px;
+	top: 50%;
+	left: 50%;
+	margin: -23px 0 0 -42px;
+}
+
+.core-orbit--a {
+	transform: rotate(-24deg);
+}
+
+.core-orbit--b {
+	width: 78px;
+	height: 40px;
+	margin: -20px 0 0 -39px;
+	transform: rotate(30deg);
+}
+
+.core-orbit .core-dot {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 4px;
+	height: 4px;
+	margin: -2px 0 0 -2px;
+	border-radius: 50%;
+	background: var(--cyan);
+	box-shadow: 0 0 6px 1px rgba(34, 211, 238, 0.9);
+	animation: orbit-spin 9s linear infinite;
+	transform-origin: 42px 23px;
+}
+
+.core-orbit--b .core-dot {
+	background: var(--pink);
+	box-shadow: 0 0 6px 1px rgba(255, 95, 168, 0.9);
+	width: 3px;
+	height: 3px;
+	animation: orbit-spin 13s linear infinite reverse;
+	transform-origin: 39px 20px;
+}
+
+@keyframes orbit-spin {
+	from {
+		transform: rotate(0deg) translateX(42px) rotate(0deg);
+	}
+
+	to {
+		transform: rotate(360deg) translateX(42px) rotate(-360deg);
+	}
+}
+
+.core-glyph {
+	font-family: "Space Grotesk", sans-serif;
+	font-size: 22px;
+	font-weight: 600;
+	color: var(--ink);
+	background: linear-gradient(135deg, var(--violet), var(--cyan));
+	-webkit-background-clip: text;
+	background-clip: text;
+	-webkit-text-fill-color: transparent;
+	filter: drop-shadow(0 0 10px rgba(124, 92, 255, 0.5));
+}
+
+/* ─── Logo ───────────────────────────────────────────────────────────────────── */
+.logo {
+	font-family: "Space Grotesk", sans-serif;
+	font-size: clamp(24px, 6vw, 32px);
+	font-weight: 700;
+	letter-spacing: 0.02em;
+	text-align: center;
+	color: var(--ink);
+	animation: fadeUp 0.7s 0.12s both;
+}
+
+/* ─── Tagline ───────────────────────────────────────────────────────────────── */
+.tagline {
+	text-align: center;
+	font-size: 11px;
+	letter-spacing: 0.18em;
+	color: var(--ink-faint);
+	text-transform: lowercase;
+	margin-top: 5px;
+	animation: fadeUp 0.7s 0.2s both;
+}
+
+/* ─── Divider with inline label ──────────────────────────────────────────────── */
+.divider {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	margin: 24px 0 20px;
+	animation: fadeUp 0.7s 0.26s both;
+}
+
+.divider::before,
+.divider::after {
+	content: "";
+	flex: 1;
+	height: 1px;
+	background: linear-gradient(90deg, transparent, var(--glass-line));
+}
+
+.divider::after {
+	background: linear-gradient(90deg, var(--glass-line), transparent);
+}
+
+.divider span {
+	flex-shrink: 0;
+	padding: 0 12px;
+	font-size: 9.5px;
+	letter-spacing: 0.18em;
+	text-transform: uppercase;
+	color: var(--ink-faint);
+}
+
+/* ─── Social grid ───────────────────────────────────────────────────────────── */
+/* 8 columns, each icon spans 2 — gives a 4+3 split. The 5th item (first of
+   the second row) starts at column 2 instead of column 1, which shifts the
+   whole trailing group of 3 one column right so it lands centered under
+   the row of 4 above, instead of hugging the left edge. */
+.social-grid {
+	display: grid;
+	grid-template-columns: repeat(8, minmax(0, 32px));
+	gap: 18px 12px;
+	justify-content: center;
+}
+
+.social-btn {
+	grid-column: span 2;
+}
+
+.social-btn:nth-child(5) {
+	grid-column: 2 / span 2;
+}
+
+/* ─── Social button ─────────────────────────────────────────────────────────── */
+.social-btn {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+	text-decoration: none;
+	cursor: pointer;
+	animation: fadeUp 0.55s both;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.social-btn:nth-child(1) {
+	animation-delay: 0.32s;
+}
+
+.social-btn:nth-child(2) {
+	animation-delay: 0.38s;
+}
+
+.social-btn:nth-child(3) {
+	animation-delay: 0.44s;
+}
+
+.social-btn:nth-child(4) {
+	animation-delay: 0.50s;
+}
+
+.social-btn:nth-child(5) {
+	animation-delay: 0.56s;
+}
+
+.social-btn:nth-child(6) {
+	animation-delay: 0.62s;
+}
+
+.social-btn:nth-child(7) {
+	animation-delay: 0.68s;
+}
+
+@keyframes fadeUp {
+	from {
+		opacity: 0;
+		transform: translateY(10px);
+	}
+
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+/* ─── Icon wrap ─────────────────────────────────────────────────────────────── */
+.icon-wrap {
+	width: 56px;
+	height: 56px;
+	border-radius: 16px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	position: relative;
+	overflow: hidden;
+	background: rgba(255, 255, 255, 0.045);
+	border: 1px solid rgba(255, 255, 255, 0.09);
+	color: var(--ink-dim);
+	transition:
+		transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
+		box-shadow 0.35s ease,
+		color 0.3s ease,
+		border-color 0.3s ease;
+}
+
+.icon-wrap::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(135deg, var(--c1), var(--c2));
+	opacity: 0;
+	border-radius: inherit;
+	transition: opacity 0.35s ease;
+}
+
+.icon-slot {
+	position: relative;
+	z-index: 1;
+	width: 24px;
+	height: 24px;
+	display: flex;
+}
+
+.icon-slot svg {
+	width: 100%;
+	height: 100%;
+	transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.social-btn:hover .icon-wrap,
+.social-btn:focus-visible .icon-wrap {
+	transform: translateY(-6px) scale(1.08);
+	color: var(--ink);
+	border-color: rgba(255, 255, 255, 0.22);
+	box-shadow:
+		0 16px 32px -8px var(--c1),
+		0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+}
+
+.social-btn:hover .icon-wrap::before,
+.social-btn:focus-visible .icon-wrap::before {
+	opacity: 0.22;
+}
+
+.social-btn:hover .icon-slot svg,
+.social-btn:focus-visible .icon-slot svg {
+	transform: scale(1.1) rotate(-6deg);
+}
+
+.social-btn:active .icon-wrap {
+	transform: translateY(-2px) scale(0.97);
+}
+
+/* ─── Label ─────────────────────────────────────────────────────────────────── */
+.label {
+	font-size: 9px;
+	letter-spacing: 0.12em;
+	color: var(--ink-faint);
+	text-transform: uppercase;
+	transition: color 0.25s ease;
+}
+
+.social-btn:hover .label,
+.social-btn:focus-visible .label {
+	color: var(--ink-dim);
+}
+
+/* ─── Footer row ─────────────────────────────────────────────────────────────── */
+.footer-row {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 7px;
+	margin-top: 24px;
+	font-size: 9px;
+	letter-spacing: 0.08em;
+	color: rgba(228, 224, 255, 0.2);
+	text-transform: lowercase;
+	animation: fadeUp 0.7s 0.74s both;
+}
+
+.footer-dot {
+	color: rgba(228, 224, 255, 0.15);
+}
+
+/* ─── Hint below card ─────────────────────────────────────────────────────────── */
+.hint {
+	font-size: 9.5px;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: rgba(228, 224, 255, 0.22);
+	animation: fadeUp 0.8s 0.9s both, hintFade 6s 3s forwards;
+	pointer-events: none;
+}
+
+@keyframes hintFade {
+	to {
+		opacity: 0;
+		visibility: hidden;
+	}
+}
+
+/* ─── Click sparks ──────────────────────────────────────────────────────────── */
+.spark {
+	position: fixed;
+	pointer-events: none;
+	border-radius: 50%;
+	z-index: 60;
+	animation: sparkfly 0.65s ease-out forwards;
+}
+
+@keyframes sparkfly {
+	0% {
+		transform: translate(0, 0) scale(1);
+		opacity: 1;
+	}
+
+	100% {
+		transform: translate(var(--dx), var(--dy)) scale(0);
+		opacity: 0;
+	}
+}
+
+/* ─── Reduced motion ──────────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+	}
+
+	.card {
+		transform: none !important;
+	}
+}
+
+/* ─── Responsive ────────────────────────────────────────────────────────────── */
+@media (max-width: 480px) {
+	.card {
+		padding: 24px 18px 20px;
+		border-radius: 22px;
+	}
+
+	.identity {
+		margin-bottom: 2px;
+	}
+
+	.core {
+		width: 54px;
+		height: 54px;
+	}
+
+	.icon-wrap {
+		width: 50px;
+		height: 50px;
+		border-radius: 14px;
+	}
+
+	.icon-slot {
+		width: 21px;
+		height: 21px;
+	}
+
+	.social-grid {
+		gap: 12px 8px;
+	}
+
+	.hint {
+		display: none;
+	}
+}
+
+@media (hover: none) {
+	.hint {
+		display: none;
+	}
+}
+
+@media (max-width: 360px) {
+	.icon-wrap {
+		width: 44px;
+		height: 44px;
+	}
+
+	.icon-slot {
+		width: 19px;
+		height: 19px;
+	}
+
+	.social-grid {
+		gap: 12px 6px;
+	}
+}

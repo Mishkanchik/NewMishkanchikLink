@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+	<defs>
+		<linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+			<stop offset="0%" stop-color="#0d0a24"/>
+			<stop offset="100%" stop-color="#05030f"/>
+		</linearGradient>
+		<linearGradient id="glyph" x1="0%" y1="0%" x2="100%" y2="100%">
+			<stop offset="0%" stop-color="#a78bfa"/>
+			<stop offset="55%" stop-color="#38bdf8"/>
+			<stop offset="100%" stop-color="#f472b6"/>
+		</linearGradient>
+		<radialGradient id="glow" cx="50%" cy="42%" r="60%">
+			<stop offset="0%" stop-color="#7c5cff" stop-opacity="0.55"/>
+			<stop offset="100%" stop-color="#7c5cff" stop-opacity="0"/>
+		</radialGradient>
+	</defs>
+
+	<circle cx="32" cy="32" r="31" fill="url(#bg)"/>
+	<circle cx="32" cy="32" r="31" fill="url(#glow)"/>
+	<circle cx="32" cy="32" r="30" fill="none" stroke="rgba(167,139,250,0.35)" stroke-width="1.2"/>
+
+	<path d="M18 41 L18 23 L32 36 L46 23 L46 41" stroke="url(#glyph)"
+		stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>

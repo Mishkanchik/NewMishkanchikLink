@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<meta charset="UTF-8" />
+	<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+	<link rel="stylesheet" href="style.css" />
+	<link rel="preconnect" href="https://fonts.googleapis.com" />
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+	<link
+		href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Source+Code+Pro:ital,wght@0,400..700;1,400..700&display=swap"
+		rel="stylesheet" />
+	<link rel="icon" href="./image/favicon.svg" type="image/svg+xml" />
+	<link rel="icon" href="./image/icon.png" type="image/png" sizes="64x64" />
+	<link rel="apple-touch-icon" href="./image/icon-192.png" />
+	<title>mishkanchik</title>
+</head>
+
+<body>
+	<div id="app">
+		<canvas id="bg-canvas"></canvas>
+		<div class="grain"></div>
+
+		<div class="stage">
+			<div class="card" id="card">
+				<div class="card-sheen"></div>
+
+				<div class="status-row">
+					<span class="status-dot"></span>
+					<span class="status-text">online</span>
+					<span class="status-time" id="clock">--:--</span>
+				</div>
+
+				<div class="identity">
+					<div class="core" id="core">
+						<span class="core-pulse"></span>
+						<span class="core-pulse core-pulse--delay"></span>
+						<span class="core-orbit core-orbit--a"><span class="core-dot"></span></span>
+						<span class="core-orbit core-orbit--b"><span class="core-dot"></span></span>
+						<span class="core-glyph">㋲</span>
+					</div>
+					<div class="logo">Mishkanchik</div>
+					<p class="tagline">// links &amp; socials</p>
+				</div>
+
+				<div class="divider"><span>choose a channel</span></div>
+
+				<div class="social-grid" id="social-grid">
+
+					<a class="social-btn" rel="nofollow" target="_blank" title="Telegram"
+						onclick="fbq('track', 'Contact');" href="https://t.me/mishkanchik" data-key="telegram"
+						style="--c1:#2bb1f0; --c2:#0a8ad1;">
+						<div class="icon-wrap"><span class="icon-slot"></span></div>
+						<span class="label">Telegram</span>
+					</a>
+
+					<a class="social-btn" rel="nofollow" target="_blank" title="Instagram"
+						onclick="fbq('track', 'Contact');"
+						href="https://www.instagram.com/___mishkanchik?igsh=dXBmZ2lpZXRubzNx" data-key="instagram"
+						style="--c1:#f0628e; --c2:#a23ad6;">
+						<div class="icon-wrap"><span class="icon-slot"></span></div>
+						<span class="label">Instagram</span>
+					</a>
+
+					<a class="social-btn" rel="nofollow" target="_blank" title="Viber"
+						onclick="fbq('track', 'Contact');" href="viber://add?number=380979730594" data-key="viber"
+						style="--c1:#8a5cf5; --c2:#5a2fd0;">
+						<div class="icon-wrap"><span class="icon-slot"></span></div>
+						<span class="label">Viber</span>
+					</a>
+
+					<a class="social-btn" rel="nofollow" target="_blank" title="YouTube"
+						onclick="fbq('track', 'Contact');"
+						href="https://www.youtube.com/channel/UCe3UnLhy7XuO0ieic4R2VOQ" data-key="youtube"
+						style="--c1:#ff5b5b; --c2:#c62828;">
+						<div class="icon-wrap"><span class="icon-slot"></span></div>
+						<span class="label">YouTube</span>
+					</a>
+
+					<a class="social-btn" rel="nofollow" target="_blank" title="Steam"
+						onclick="fbq('track', 'Contact');" href="https://steamcommunity.com/profiles/76561199496413147/"
+						data-key="steam" style="--c1:#6fc8ff; --c2:#1b78bc;">
+						<div class="icon-wrap"><span class="icon-slot"></span></div>
+						<span class="label">Steam</span>
+					</a>
+
+					<a class="social-btn" rel="nofollow" target="_blank" title="GitHub"
+						onclick="fbq('track', 'Contact');" href="https://github.com/Mishkanchik" data-key="github"
+						style="--c1:#e8e8f5; --c2:#9494ad;">
+						<div class="icon-wrap"><span class="icon-slot"></span></div>
+						<span class="label">GitHub</span>
+					</a>
+
+					<a class="social-btn" rel="nofollow" target="_blank" title="Discord"
+						onclick="fbq('track', 'Contact');" href="https://discord.com/users/697170201359155251"
+						data-key="discord" style="--c1:#8b9bf2; --c2:#5566c8;">
+						<div class="icon-wrap"><span class="icon-slot"></span></div>
+						<span class="label">Discord</span>
+					</a>
+
+				</div>
+
+				<div class="footer-row">
+					<span>est. 2024</span>
+					<span class="footer-dot">·</span>
+					<span>made with three.js</span>
+				</div>
+			</div>
+
+			<div class="hint" id="hint">tilt / move to look around</div>
+		</div>
+	</div>
+
+	<script type="module" src="index.js"></script>
+</body>
+
+</html>
